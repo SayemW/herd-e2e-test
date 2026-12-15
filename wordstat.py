@@ -11,18 +11,36 @@ def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
     commands = parser.add_subparsers(dest="command")
     count = commands.add_parser("count", help="Count lines, words and characters")
-    count.add_argument("file", metavar="FILE", nargs="?", default="-")
     top = commands.add_parser("top", help="Show the most common words")
     top.add_argument("n", metavar="N", type=int)
-    top.add_argument("file", metavar="FILE", nargs="?", default="-")
+    for command in (count, top):
+        command.add_argument("file", metavar="FILE", nargs="?", default="-")
+        command.add_argument("--ignore-case", action="store_true")
+        command.add_argument("--stopwords", metavar="PATH")
     return parser
 
 
-def count_stats(stream):
+def make_tokenizer(args):
+    normalize = str.casefold if args.ignore_case else str
+    excluded = set()
+    if args.stopwords:
+        with open(args.stopwords, encoding="utf-8") as source:
+            excluded = {normalize(line.strip()) for line in source}
+
+    def tokenize(line):
+        for word in line.split():
+            word = normalize(word)
+            if word not in excluded:
+                yield word
+
+    return tokenize
+
+
+def count_stats(stream, tokenize):
     lines = words = characters = 0
     for line in stream:
         lines += line.count("\n")
-        words += len(line.split())
+        words += sum(1 for _ in tokenize(line))
         characters += len(line)
     return lines, words, characters
 
@@ -36,14 +54,15 @@ def main(argv=None):
     if args.command == "top" and args.n < 0:
         parser.error("N must be non-negative")
     try:
+        tokenize = make_tokenizer(args)
         source = (nullcontext(sys.stdin) if args.file == "-"
                   else open(args.file, encoding="utf-8", newline=""))
         with source as stream:
             if args.command == "count":
                 names = [] if args.file == "-" else [args.file]
-                print(*count_stats(stream), *names)
+                print(*count_stats(stream, tokenize), *names)
             elif args.command == "top":
-                counts = Counter(word for line in stream for word in line.split())
+                counts = Counter(word for line in stream for word in tokenize(line))
                 for word in sorted(counts, key=lambda w: (-counts[w], w))[:args.n]:
                     print(word, counts[word])
     except (OSError, UnicodeError) as error:
