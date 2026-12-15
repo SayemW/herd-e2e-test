@@ -73,7 +73,10 @@ def main(argv=None):
     args, extra = parser.parse_known_args(argv)
     # argparse leaves FILE unparsed when an option separates N and FILE.
     if args.command == "top" and args.file is None:
-        if len(extra) == 1 and (extra[0] == "-" or not extra[0].startswith("-")):
+        if extra[:1] == ["--"] and len(extra) <= 2:
+            args.file = extra[1] if len(extra) == 2 else "-"
+            extra.clear()
+        elif len(extra) == 1 and (extra[0] == "-" or not extra[0].startswith("-")):
             args.file = extra.pop()
         else:
             args.file = "-"
