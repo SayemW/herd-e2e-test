@@ -9,10 +9,10 @@ SCRIPT = Path(__file__).resolve().parents[1] / "wordstat.py"
 
 
 class WordstatTests(unittest.TestCase):
-    def run_cli(self, *args, text=""):
+    def run_cli(self, *args, text="", cwd=None):
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args],
-            input=text, capture_output=True, encoding="utf-8", timeout=5,
+            input=text, cwd=cwd, capture_output=True, encoding="utf-8", timeout=5,
         )
 
     def test_help(self):
@@ -96,3 +96,10 @@ class WordstatTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout), [{"word": "a", "count": 2}])
             self.assertNotEqual(self.run_cli("top", "1", "--unknown").returncode, 0)
             self.assertNotEqual(self.run_cli("top", "1", "-", "--json", str(path)).returncode, 0)
+
+    def test_top_dash_prefixed_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "-words").write_text("a a", encoding="utf-8")
+            result = self.run_cli("top", "2", "--json", "--", "-words", cwd=folder)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), [{"word": "a", "count": 2}])
