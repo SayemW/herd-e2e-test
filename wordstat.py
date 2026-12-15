@@ -26,9 +26,12 @@ def build_parser():
 def parse_args(parser, argv):
     args, extra = parser.parse_known_args(argv)
     # argparse fills an omitted FILE before it reaches later options, so in
-    # "top 2 --json FILE" the FILE is left over. Take it if FILE is still unset.
+    # "top 2 --json FILE" or "top 2 --json -- FILE" it stays in extra.
+    saw_double_dash = extra[:1] == ["--"]
+    if saw_double_dash:
+        extra.pop(0)
     if (getattr(args, "file", "") is None and len(extra) == 1
-            and (extra[0] == "-" or not extra[0].startswith("-"))):
+            and (saw_double_dash or extra[0] == "-" or not extra[0].startswith("-"))):
         args.file = extra.pop()
     if extra:
         parser.error("unrecognized arguments: " + " ".join(extra))

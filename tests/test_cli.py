@@ -105,6 +105,19 @@ class WordstatTests(unittest.TestCase):
         self.cli("top", "1", "--json", self.path, self.path, code=2)
         self.cli("count", "--json", self.path, self.path, code=2)
 
+    def test_double_dash_after_options(self):
+        self.path.write_text("b a b\n", encoding="utf-8")
+        result = self.cli("top", "2", "--json", "--", self.path)
+        self.assertEqual(json.loads(result), [{"word": "b", "count": 2}, {"word": "a", "count": 1}])
+        result = self.cli("count", "--json", "--", self.path)
+        self.assertEqual(json.loads(result), {"lines": 1, "words": 3, "characters": 6})
+        dashed = self.path.with_name("-dash.txt")
+        dashed.write_text("x\n", encoding="utf-8")
+        self.assertEqual(self.cli("top", "1", "--json", "--", dashed), '[{"word": "x", "count": 1}]\n')
+        self.assertEqual(self.cli("top", "1", "--json", "--", text="y"), '[{"word": "y", "count": 1}]\n')
+        self.cli("top", "1", "--json", "--", self.path, self.path, code=2)
+        self.cli("top", "1", "--bogus", "--", self.path, code=2)
+
     def test_reader_stops_early(self):
         self.path.write_text(" ".join(f"w{i}" for i in range(50000)), encoding="utf-8")
         process = subprocess.Popen(
