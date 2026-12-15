@@ -21,6 +21,13 @@ def build_parser():
     for command in (count, top):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
                              help="print JSON")
+    for target in (parser, count, top):
+        target.add_argument("--ignore-case", action="store_true",
+                            default=False if target is parser else argparse.SUPPRESS,
+                            help="fold case before comparing words")
+        target.add_argument("--stopwords", metavar="PATH",
+                            default=None if target is parser else argparse.SUPPRESS,
+                            help="skip words listed one per line")
     return parser
 
 
@@ -30,17 +37,34 @@ def open_input(path):
     return open(path, encoding="utf-8", newline="")
 
 
-def count_stats(stream):
+def load_stopwords(path, ignore_case):
+    if path is None:
+        return set()
+    with open(path, encoding="utf-8") as source:
+        words = (line.strip() for line in source)
+        return {word.casefold() if ignore_case else word for word in words if word}
+
+
+def filtered_words(line, ignore_case, stopwords):
+    for word in line.split():
+        if ignore_case:
+            word = word.casefold()
+        if word not in stopwords:
+            yield word
+
+
+def count_stats(stream, ignore_case, stopwords):
     lines = words = characters = 0
     for line in stream:
         lines += line.count("\n")
-        words += len(line.split())
+        words += sum(1 for _ in filtered_words(line, ignore_case, stopwords))
         characters += len(line)
     return lines, words, characters
 
 
-def top_words(stream, n):
-    counts = Counter(word for line in stream for word in line.split())
+def top_words(stream, n, ignore_case, stopwords):
+    counts = Counter(word for line in stream
+                     for word in filtered_words(line, ignore_case, stopwords))
     return nsmallest(n, counts.items(), key=lambda item: (-item[1], item[0]))
 
 
@@ -54,15 +78,16 @@ def main(argv=None):
         parser.error("N must be non-negative")
     if args.command in ("count", "top"):
         try:
+            stopwords = load_stopwords(args.stopwords, args.ignore_case)
             with open_input(args.file) as stream:
                 if args.command == "count":
-                    stats = count_stats(stream)
+                    stats = count_stats(stream, args.ignore_case, stopwords)
                     if args.json:
                         print(json.dumps(dict(zip(("lines", "words", "characters"), stats))))
                     else:
                         print(*stats)
                 else:
-                    rows = top_words(stream, args.n)
+                    rows = top_words(stream, args.n, args.ignore_case, stopwords)
                     if args.json:
                         print(json.dumps([{"word": w, "count": c} for w, c in rows]))
                     else:
