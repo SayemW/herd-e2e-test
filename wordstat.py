@@ -81,4 +81,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if sys.stdin is not None:
+        sys.stdin.reconfigure(encoding="utf-8", errors="strict", newline="")
     sys.exit(main())

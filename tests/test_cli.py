@@ -1,0 +1,86 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "wordstat.py"
+
+
+class WordstatTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "example file"
+
+    def cli(self, *args, text="", code=0):
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", SCRIPT, *args],
+            input=text, capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(result.returncode, code, result.stderr)
+        if code:
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertTrue(result.stderr)
+            self.assertFalse(result.stdout)
+        return result.stdout
+
+    def test_count_unicode_crlf(self):
+        data = "猫\r\none two".encode()
+        self.path.write_bytes(data)
+        self.assertEqual(self.cli("count", self.path), f"1 3 10 {self.path}\n")
+        for source in ([], ["-"]):
+            with self.subTest(source=source):
+                result = subprocess.run(
+                    [sys.executable, "-X", "utf8", SCRIPT, "count", *source],
+                    input=data, capture_output=True, check=True,
+                )
+                self.assertEqual(result.stdout.splitlines(), [b"1 3 10"])
+
+    def test_stdin(self):
+        for args in ([], ["-"]):
+            self.assertEqual(self.cli("count", *args), "0 0 0\n")
+            self.assertEqual(self.cli("top", "1", *args, text="a a b"), "a 2\n")
+
+    def test_tie_at_cutoff(self):
+        self.assertEqual(self.cli("top", "2", text="c b a c"), "c 2\na 1\n")
+
+    def test_limits(self):
+        self.assertEqual(self.cli("top", "0", text="a"), "")
+        self.assertEqual(self.cli("top", "10", text="a"), "a 1\n")
+
+    def test_filters(self):
+        self.path.write_text("THE\nand\n", encoding="utf-8")
+        flags = ["--ignore-case", "--stopwords", self.path]
+        text = "the Straße AND STRASSE"
+        self.assertEqual(self.cli("top", "3", *flags, text=text), "strasse 2\n")
+        self.assertEqual(self.cli("count", *flags, text=text), f"0 2 {len(text)}\n")
+
+    def test_json(self):
+        result = self.cli("count", "--json", text="z\n")
+        self.assertEqual(json.loads(result), {"lines": 1, "words": 1, "characters": 2})
+        result = self.cli("top", "1", "--json", text="z z")
+        self.assertEqual(json.loads(result), [{"word": "z", "count": 2}])
+
+    def test_invalid_utf8(self):
+        data = b"\xff\n"
+        self.path.write_bytes(data)
+        for command in (["count"], ["top", "1"]):
+            for source in ([], ["-"], [self.path]):
+                with self.subTest(command=command, source=source):
+                    result = subprocess.run(
+                        [sys.executable, "-X", "utf8", SCRIPT, *command, *source],
+                        input=data, capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertIn(b"utf-8", result.stderr)
+                    self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_errors(self):
+        self.cli("count", self.path, code=2)
+        self.cli("top", "-1", code=2)
+        self.cli("top", "abc", code=2)
+        self.cli("count", "--stopwords", self.path, code=2)
