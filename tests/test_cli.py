@@ -69,15 +69,25 @@ class WordstatTests(unittest.TestCase):
         self.path.write_bytes(data)
         for command in (["count"], ["top", "1"]):
             for source in ([], ["-"], [self.path]):
+                # Valid stdin for the file case, so reading the wrong source would pass.
+                stdin = b"ok\n" if source == [self.path] else data
                 with self.subTest(command=command, source=source):
                     result = subprocess.run(
                         [sys.executable, "-X", "utf8", SCRIPT, *command, *source],
-                        input=data, capture_output=True,
+                        input=stdin, capture_output=True,
                     )
                     self.assertEqual(result.returncode, 2)
                     self.assertEqual(result.stdout, b"")
                     self.assertIn(b"utf-8", result.stderr)
                     self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_valid_file_ignores_invalid_stdin(self):
+        self.path.write_bytes(b"ok\n")
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", SCRIPT, "count", self.path],
+            input=b"\xff\n", capture_output=True, check=True,
+        )
+        self.assertEqual(result.stdout, f"1 1 3 {self.path}\n".encode())
 
     def test_errors(self):
         self.cli("count", self.path, code=2)
