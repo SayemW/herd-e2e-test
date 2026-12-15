@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import sys
 from collections import Counter
 from contextlib import nullcontext
@@ -15,11 +16,25 @@ def build_parser():
     top = commands.add_parser("top", help="Show the most common words")
     top.add_argument("n", metavar="N", type=int)
     for command in (count, top):
-        command.add_argument("file", metavar="FILE", nargs="?", default="-")
+        command.add_argument("file", metavar="FILE", nargs="?")
         command.add_argument("--ignore-case", action="store_true")
         command.add_argument("--stopwords", metavar="PATH")
         command.add_argument("--json", action="store_true")
     return parser
+
+
+def parse_args(parser, argv):
+    args, extra = parser.parse_known_args(argv)
+    # argparse fills an omitted FILE before it reaches later options, so in
+    # "top 2 --json FILE" the FILE is left over. Take it if FILE is still unset.
+    if (getattr(args, "file", "") is None and len(extra) == 1
+            and (extra[0] == "-" or not extra[0].startswith("-"))):
+        args.file = extra.pop()
+    if extra:
+        parser.error("unrecognized arguments: " + " ".join(extra))
+    if getattr(args, "file", "") is None:
+        args.file = "-"
+    return args
 
 
 def make_tokenizer(args):
@@ -49,7 +64,7 @@ def count_stats(stream, tokenize):
 
 def main(argv=None):
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parse_args(parser, argv)
     if args.command is None:
         parser.print_help()
         return 1
@@ -75,6 +90,8 @@ def main(argv=None):
                 else:
                     for word in ranked:
                         print(word, counts[word])
+    except BrokenPipeError:
+        raise
     except (OSError, UnicodeError) as error:
         parser.error(str(error))
     return 0
@@ -83,4 +100,12 @@ def main(argv=None):
 if __name__ == "__main__":
     if sys.stdin is not None:
         sys.stdin.reconfigure(encoding="utf-8", errors="strict", newline="")
-    sys.exit(main())
+    try:
+        status = main()
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # The reader stopped early, as with "| head". Exit without the
+        # traceback Python prints when it flushes stdout at shutdown.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        status = 1
+    sys.exit(status)

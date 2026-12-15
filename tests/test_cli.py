@@ -94,3 +94,26 @@ class WordstatTests(unittest.TestCase):
         self.cli("top", "-1", code=2)
         self.cli("top", "abc", code=2)
         self.cli("count", "--stopwords", self.path, code=2)
+
+    def test_options_before_file(self):
+        self.path.write_text("B a b\n", encoding="utf-8")
+        self.assertEqual(self.cli("top", "2", "--ignore-case", self.path), "b 2\na 1\n")
+        self.assertEqual(self.cli("top", "1", "--json", "-", text="c"),
+                         '[{"word": "c", "count": 1}]\n')
+        result = self.cli("count", "--json", self.path)
+        self.assertEqual(json.loads(result), {"lines": 1, "words": 3, "characters": 6})
+        self.cli("top", "1", "--json", self.path, self.path, code=2)
+        self.cli("count", "--json", self.path, self.path, code=2)
+
+    def test_reader_stops_early(self):
+        self.path.write_text(" ".join(f"w{i}" for i in range(50000)), encoding="utf-8")
+        process = subprocess.Popen(
+            [sys.executable, "-X", "utf8", SCRIPT, "top", "50000", self.path],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        self.assertEqual(process.stdout.readline(), b"w0 1\n")
+        process.stdout.close()
+        errors = process.stderr.read()
+        process.stderr.close()
+        self.assertEqual(process.wait(), 1)
+        self.assertEqual(errors, b"")
