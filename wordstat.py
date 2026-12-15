@@ -4,6 +4,7 @@
 import argparse
 import sys
 from collections import Counter
+from contextlib import nullcontext
 from heapq import nsmallest
 
 
@@ -11,11 +12,17 @@ def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
     commands = parser.add_subparsers(dest="command")
     count = commands.add_parser("count", help="count lines, words and characters")
-    count.add_argument("file", metavar="FILE")
+    count.add_argument("file", metavar="FILE", nargs="?", default="-", help="read stdin if omitted or -")
     top = commands.add_parser("top", help="show the most common words")
     top.add_argument("n", type=int, metavar="N")
-    top.add_argument("file", metavar="FILE")
+    top.add_argument("file", metavar="FILE", nargs="?", default="-", help="read stdin if omitted or -")
     return parser
+
+
+def open_input(path):
+    if path == "-":
+        return nullcontext(sys.stdin)
+    return open(path, encoding="utf-8", newline="")
 
 
 def count_stats(stream):
@@ -42,7 +49,7 @@ def main(argv=None):
         parser.error("N must be non-negative")
     if args.command in ("count", "top"):
         try:
-            with open(args.file, encoding="utf-8", newline="") as stream:
+            with open_input(args.file) as stream:
                 if args.command == "count":
                     print(*count_stats(stream))
                 else:
