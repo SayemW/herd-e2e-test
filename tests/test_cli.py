@@ -15,10 +15,10 @@ class WordstatTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / "example file"
 
-    def cli(self, *args, text="", code=0):
+    def cli(self, *args, text="", code=0, cwd=None):
         result = subprocess.run(
             [sys.executable, "-X", "utf8", SCRIPT, *args],
-            input=text, capture_output=True, encoding="utf-8",
+            input=text, capture_output=True, encoding="utf-8", cwd=cwd,
         )
         self.assertEqual(result.returncode, code, result.stderr)
         if code:
@@ -113,7 +113,10 @@ class WordstatTests(unittest.TestCase):
         self.assertEqual(json.loads(result), {"lines": 1, "words": 3, "characters": 6})
         dashed = self.path.with_name("-dash.txt")
         dashed.write_text("x\n", encoding="utf-8")
-        self.assertEqual(self.cli("top", "1", "--json", "--", dashed), '[{"word": "x", "count": 1}]\n')
+        self.assertEqual(
+            self.cli("top", "1", "--json", "--", "-dash.txt", cwd=self.path.parent),
+            '[{"word": "x", "count": 1}]\n',
+        )
         self.assertEqual(self.cli("top", "1", "--json", "--", text="y"), '[{"word": "y", "count": 1}]\n')
         self.cli("top", "1", "--json", "--", self.path, self.path, code=2)
         self.cli("top", "1", "--bogus", "--", self.path, code=2)
