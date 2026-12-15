@@ -86,3 +86,13 @@ class WordstatTests(unittest.TestCase):
         top = self.run_cli("top", "1", "--json", text="x y x")
         self.assertEqual(top.returncode, 0, top.stderr)
         self.assertEqual(json.loads(top.stdout), [{"word": "x", "count": 2}])
+
+    def test_top_options_before_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "words.txt"
+            path.write_text("A a b", encoding="utf-8")
+            result = self.run_cli("top", "1", "--json", "--ignore-case", str(path))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), [{"word": "a", "count": 2}])
+            self.assertNotEqual(self.run_cli("top", "1", "--unknown").returncode, 0)
+            self.assertNotEqual(self.run_cli("top", "1", "-", "--json", str(path)).returncode, 0)
