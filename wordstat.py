@@ -3,6 +3,8 @@
 
 import argparse
 import sys
+from collections import Counter
+from heapq import nsmallest
 
 
 def build_parser():
@@ -10,6 +12,9 @@ def build_parser():
     commands = parser.add_subparsers(dest="command")
     count = commands.add_parser("count", help="count lines, words and characters")
     count.add_argument("file", metavar="FILE")
+    top = commands.add_parser("top", help="show the most common words")
+    top.add_argument("n", type=int, metavar="N")
+    top.add_argument("file", metavar="FILE")
     return parser
 
 
@@ -22,16 +27,27 @@ def count_stats(stream):
     return lines, words, characters
 
 
+def top_words(stream, n):
+    counts = Counter(word for line in stream for word in line.split())
+    return nsmallest(n, counts.items(), key=lambda item: (-item[1], item[0]))
+
+
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         return 1
-    if args.command == "count":
+    if args.command == "top" and args.n < 0:
+        parser.error("N must be non-negative")
+    if args.command in ("count", "top"):
         try:
             with open(args.file, encoding="utf-8", newline="") as stream:
-                print(*count_stats(stream))
+                if args.command == "count":
+                    print(*count_stats(stream))
+                else:
+                    for word, count in top_words(stream, args.n):
+                        print(count, word)
         except (OSError, UnicodeError) as error:
             parser.error(str(error))
         return 0
