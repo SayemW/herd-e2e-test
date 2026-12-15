@@ -17,7 +17,7 @@ def build_parser():
     count.add_argument("file", metavar="FILE", nargs="?", default="-", help="read stdin if omitted or -")
     top = commands.add_parser("top", help="show the most common words")
     top.add_argument("n", type=int, metavar="N")
-    top.add_argument("file", metavar="FILE", nargs="?", default="-", help="read stdin if omitted or -")
+    top.add_argument("file", metavar="FILE", nargs="?", help="read stdin if omitted or -")
     for command in (count, top):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
                              help="print JSON")
@@ -70,7 +70,15 @@ def top_words(stream, n, ignore_case, stopwords):
 
 def main(argv=None):
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    # argparse leaves FILE unparsed when an option separates N and FILE.
+    if args.command == "top" and args.file is None:
+        if len(extra) == 1 and (extra[0] == "-" or not extra[0].startswith("-")):
+            args.file = extra.pop()
+        else:
+            args.file = "-"
+    if extra:
+        parser.error("unrecognized arguments: " + " ".join(extra))
     if args.command is None:
         parser.print_help()
         return 1
