@@ -2,6 +2,7 @@
 """wordstat: word statistics for text. See README.md for the tasks."""
 
 import argparse
+import json
 import sys
 from collections import Counter
 from contextlib import nullcontext
@@ -10,12 +11,16 @@ from heapq import nsmallest
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
+    parser.add_argument("--json", action="store_true", help="print JSON")
     commands = parser.add_subparsers(dest="command")
     count = commands.add_parser("count", help="count lines, words and characters")
     count.add_argument("file", metavar="FILE", nargs="?", default="-", help="read stdin if omitted or -")
     top = commands.add_parser("top", help="show the most common words")
     top.add_argument("n", type=int, metavar="N")
     top.add_argument("file", metavar="FILE", nargs="?", default="-", help="read stdin if omitted or -")
+    for command in (count, top):
+        command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
+                             help="print JSON")
     return parser
 
 
@@ -51,10 +56,18 @@ def main(argv=None):
         try:
             with open_input(args.file) as stream:
                 if args.command == "count":
-                    print(*count_stats(stream))
+                    stats = count_stats(stream)
+                    if args.json:
+                        print(json.dumps(dict(zip(("lines", "words", "characters"), stats))))
+                    else:
+                        print(*stats)
                 else:
-                    for word, count in top_words(stream, args.n):
-                        print(count, word)
+                    rows = top_words(stream, args.n)
+                    if args.json:
+                        print(json.dumps([{"word": w, "count": c} for w, c in rows]))
+                    else:
+                        for word, count in rows:
+                            print(count, word)
         except (OSError, UnicodeError) as error:
             parser.error(str(error))
         return 0
