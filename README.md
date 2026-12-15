@@ -8,6 +8,37 @@ A tiny command-line tool that reports word statistics for text. Python 3.9+, **s
 
 `python3 wordstat.py [FILE]` should work like a friendly `wc` with a few extras. When every task below is done, the project is done.
 
+## Usage
+
+Run with Python 3.9 or later. Supply a UTF-8 file, omit the filename to
+read standard input, or use `-` for standard input.
+
+`count` prints newline, word and character counts in that order. A final
+line without a newline contributes words and characters only.
+
+```console
+$ printf 'pear apple pear\n' > fruit.txt
+$ python3 wordstat.py count fruit.txt
+1 3 16
+```
+
+`top N` prints up to N words by decreasing frequency, breaking ties
+alphabetically. Words are separated by whitespace. Punctuation stays
+attached. N must be nonnegative.
+
+```console
+$ printf 'pear plum apple pear\n' | python3 wordstat.py top 2 -
+2 pear
+1 apple
+```
+
+Add `--json` to either command for machine-readable output.
+
+```console
+$ printf 'pear apple pear\n' | python3 wordstat.py top 1 --json
+[{"word": "pear", "count": 2}]
+```
+
 ## Tasks
 
 Each task is small and separate. Claim one before you start.
