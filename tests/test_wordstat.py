@@ -44,3 +44,7 @@ class WordstatTests(unittest.TestCase):
             self.assertEqual(json.loads(self.cli("top", "3", *args)),
                              [{"word": "strasse", "count": 2}])
             self.cli("count", Path(folder) / "missing", code=2)
+
+    def test_option_before_stdin(self):
+        output = self.cli("top", "1", "--json", "-", text="a a")
+        self.assertEqual(json.loads(output), [{"word": "a", "count": 2}])
