@@ -3,6 +3,7 @@
 
 import argparse
 import sys
+from collections import Counter
 
 
 def build_parser():
@@ -10,6 +11,9 @@ def build_parser():
     commands = parser.add_subparsers(dest="command")
     count = commands.add_parser("count", help="Count lines, words and characters")
     count.add_argument("file")
+    top = commands.add_parser("top", help="List the N most frequent words")
+    top.add_argument("n", type=int)
+    top.add_argument("file")
     return parser
 
 
@@ -19,18 +23,25 @@ def main(argv=None):
     if args.command is None:
         parser.print_help()
         return 1
-    if args.command == "count":
-        lines = words = characters = 0
-        try:
-            with open(args.file, encoding="utf-8", newline="") as source:
+    if args.command == "top" and args.n < 0:
+        parser.error("N must be non-negative")
+    try:
+        with open(args.file, encoding="utf-8", newline="") as source:
+            if args.command == "count":
+                lines = words = characters = 0
                 for line in source:
                     lines += line.count("\n")
                     words += len(line.split())
                     characters += len(line)
-        except (OSError, UnicodeError) as error:
-            parser.error(str(error))
-        print(lines, words, characters)
-        return 0
+                print(lines, words, characters)
+            else:
+                frequencies = Counter(word for line in source for word in line.split())
+                ranked = sorted(frequencies, key=lambda word: (-frequencies[word], word))
+                for word in ranked[:args.n]:
+                    print(word, frequencies[word])
+    except (OSError, UnicodeError) as error:
+        parser.error(str(error))
+    return 0
 
 
 if __name__ == "__main__":
