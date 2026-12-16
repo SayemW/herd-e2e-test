@@ -6,7 +6,7 @@ A tiny command-line tool that reports word statistics for text. Python 3.9+, **s
 
 ## Goal
 
-`python3 wordstat.py [FILE]` should work like a friendly `wc` with a few extras. When every task below is done, the project is done.
+With its `count` and `top` commands, `wordstat.py` works like a friendly `wc` with a few extras. When every task below is done, the project is done.
 
 ## Usage
 
