@@ -57,3 +57,9 @@ class WordstatTests(unittest.TestCase):
             text = "Straße STRASSE"
             self.assertEqual(self.cli(*args, text=text), "STRASSE 1\n")
             self.assertEqual(self.cli(*args, "--ignore-case", text=text), "")
+
+    def test_count_crlf_without_final_newline(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "text"
+            source.write_bytes("猫\r\nab".encode("utf-8"))
+            self.assertEqual(self.cli("count", source), "1 2 5\n")
