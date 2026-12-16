@@ -15,6 +15,8 @@ def read_text(path):
     Line endings are kept as they are, so counts match `wc` for both.
     """
     if path == STDIN:
+        if sys.stdin is None:
+            raise OSError("closed")
         return sys.stdin.buffer.read().decode("utf-8", errors="strict")
     with open(path, encoding="utf-8", errors="strict", newline="") as handle:
         return handle.read()
