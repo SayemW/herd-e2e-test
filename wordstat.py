@@ -4,16 +4,17 @@
 import argparse
 import sys
 from collections import Counter
+from contextlib import nullcontext
 
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
     commands = parser.add_subparsers(dest="command")
     count = commands.add_parser("count", help="Count lines, words and characters")
-    count.add_argument("file")
+    count.add_argument("file", nargs="?", default="-", help="Read stdin if omitted or -")
     top = commands.add_parser("top", help="List the N most frequent words")
     top.add_argument("n", type=int)
-    top.add_argument("file")
+    top.add_argument("file", nargs="?", default="-", help="Read stdin if omitted or -")
     return parser
 
 
@@ -26,7 +27,10 @@ def main(argv=None):
     if args.command == "top" and args.n < 0:
         parser.error("N must be non-negative")
     try:
-        with open(args.file, encoding="utf-8", newline="") as source:
+        stream = nullcontext(sys.stdin) if args.file == "-" else open(
+            args.file, encoding="utf-8", newline=""
+        )
+        with stream as source:
             if args.command == "count":
                 lines = words = characters = 0
                 for line in source:
