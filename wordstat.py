@@ -2,6 +2,7 @@
 """wordstat: word statistics for text. See README.md for the tasks."""
 
 import argparse
+import json
 import sys
 from collections import Counter
 
@@ -14,6 +15,10 @@ def build_parser():
     top = sub.add_parser("top", help="print the N most common words and their counts")
     top.add_argument("n", metavar="N", type=int)
     top.add_argument("file", metavar="FILE", nargs="?", default="-")
+    for command in (parser, count, top):
+        command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
+                             help="print results as JSON")
+    parser.set_defaults(json=False)
     return parser
 
 
@@ -50,10 +55,17 @@ def main(argv=None):
 
     if args.command == "count":
         lines, words, chars = count_text(text)
-        print(f"{lines} {words} {chars}")
+        if args.json:
+            print(json.dumps({"lines": lines, "words": words, "chars": chars}))
+        else:
+            print(f"{lines} {words} {chars}")
     else:
-        for word, count in top_words(text, args.n):
-            print(f"{word} {count}")
+        ranked = top_words(text, args.n)
+        if args.json:
+            print(json.dumps([{"word": word, "count": count} for word, count in ranked]))
+        else:
+            for word, count in ranked:
+                print(f"{word} {count}")
     return 0
 
 
