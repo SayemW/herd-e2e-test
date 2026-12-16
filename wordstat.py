@@ -18,12 +18,18 @@ def build_parser():
     for command in (count, top):
         command.add_argument("--ignore-case", action="store_true", help="Fold word case")
         command.add_argument("--stopwords", metavar="PATH", help="Skip words listed one per line")
-    return parser
+    return parser, {"count": count, "top": top}
 
 
 def main(argv=None):
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    parser, commands = build_parser()
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in commands:
+        # Allow options between N and the optional file.
+        args = commands[argv[0]].parse_intermixed_args(argv[1:])
+        args.command = argv[0]
+    else:
+        args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         return 1
