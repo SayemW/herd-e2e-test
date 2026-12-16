@@ -7,8 +7,20 @@ import sys
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
-    parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command")
+    count = sub.add_parser("count", help="print lines, words and characters")
+    count.add_argument("file", metavar="FILE")
     return parser
+
+
+def count_text(text):
+    """Return (lines, words, characters) of text, like `wc`."""
+    return text.count("\n"), len(text.split()), len(text)
+
+
+def read_file(path):
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
 
 
 def main(argv=None):
@@ -17,6 +29,15 @@ def main(argv=None):
     if args.command is None:
         parser.print_help()
         return 1
+    if args.command == "count":
+        try:
+            text = read_file(args.file)
+        except OSError as err:
+            print(f"wordstat: {err}", file=sys.stderr)
+            return 1
+        lines, words, chars = count_text(text)
+        print(f"{lines} {words} {chars}")
+        return 0
     print(f"{args.command}: not implemented yet", file=sys.stderr)
     return 2
 
