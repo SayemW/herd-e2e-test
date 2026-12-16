@@ -3,6 +3,7 @@
 
 import argparse
 import sys
+from collections import Counter
 
 
 def read_text(path):
@@ -16,11 +17,30 @@ def count(text):
     return text.count("\n"), len(text.split()), len(text)
 
 
+def top(text, n):
+    """Return the n most common words as (word, count), ties in alphabetical order."""
+    counts = Counter(text.split())
+    return sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:n]
+
+
+def non_negative(value):
+    number = int(value)
+    if number < 0:
+        raise ValueError(value)
+    return number
+
+
+non_negative.__name__ = "non-negative integer"
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
     commands = parser.add_subparsers(dest="command")
     count_parser = commands.add_parser("count", help="print lines, words and characters, like wc")
     count_parser.add_argument("file", metavar="FILE", help="text file to read")
+    top_parser = commands.add_parser("top", help="print the N most common words with their counts")
+    top_parser.add_argument("n", metavar="N", type=non_negative, help="how many words to print")
+    top_parser.add_argument("file", metavar="FILE", help="text file to read")
     return parser
 
 
@@ -34,8 +54,12 @@ def main(argv=None):
         text = read_text(args.file)
     except (OSError, UnicodeDecodeError) as error:
         parser.error(f"{args.file}: {error}")
-    lines, words, chars = count(text)
-    print(f"{lines} {words} {chars} {args.file}")
+    if args.command == "count":
+        lines, words, chars = count(text)
+        print(f"{lines} {words} {chars} {args.file}")
+    else:
+        for word, number in top(text, args.n):
+            print(f"{number} {word}")
     return 0
 
 
