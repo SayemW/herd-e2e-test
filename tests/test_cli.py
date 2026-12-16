@@ -1,11 +1,14 @@
 """Tests for wordstat.py. Run from the repository root: python3 -m unittest"""
 
+import contextlib
 import importlib.util
+import io
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent.parent / "wordstat.py"
 _spec = importlib.util.spec_from_file_location("wordstat", SCRIPT)
@@ -145,6 +148,18 @@ class CliTests(unittest.TestCase):
         ):
             with self.subTest(args=args):
                 self.fails(*args)
+
+    def test_closed_stdin_exits_2(self):
+        # With fd 0 closed, Python sets sys.stdin to None.
+        for args in (["count"], ["top", "2", "-"]):
+            with self.subTest(args=args):
+                stderr = io.StringIO()
+                with mock.patch.object(wordstat.sys, "stdin", None), \
+                        contextlib.redirect_stderr(stderr), \
+                        self.assertRaises(SystemExit) as caught:
+                    wordstat.main(args)
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn("standard input: closed", stderr.getvalue())
 
     def test_no_command_prints_help(self):
         result = run()
