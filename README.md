@@ -31,8 +31,40 @@ $ printf 'Red blue red\n' | python3 wordstat.py top 2 --ignore-case
 1 blue
 ```
 
+Ties sort by code point, so capitalized words come first:
+
+```console
+$ printf 'Zed apple Apple zed\n' | python3 wordstat.py top 4
+1 Apple
+1 Zed
+1 apple
+1 zed
+```
+
 Use `--stopwords PATH` with either command to skip words listed one per
-line. For `count`, this changes only the word count.
+line. For `count`, this changes only the word count. With `--ignore-case`,
+the stopwords are case-folded too.
+
+```console
+$ printf 'red\n' > stop.txt
+$ python3 wordstat.py count --stopwords stop.txt colors.txt
+1 2 13 colors.txt
+$ python3 wordstat.py top 2 --ignore-case --stopwords stop.txt colors.txt
+1 blue
+```
+
+Add `--json` to either command to print one line of JSON instead of text.
+`file` is `null` when reading standard input.
+
+```console
+$ python3 wordstat.py count --json colors.txt
+{"lines": 1, "words": 3, "characters": 13, "file": "colors.txt"}
+$ printf 'Red blue red\n' | python3 wordstat.py top 2 --ignore-case --json
+[{"word": "red", "count": 2}, {"word": "blue", "count": 1}]
+```
+
+Options can go before or after `N` and `FILE`. Run the tests with
+`python3 -m unittest`.
 
 ## Tasks
 
