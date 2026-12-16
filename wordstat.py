@@ -15,6 +15,9 @@ def build_parser():
     top = commands.add_parser("top", help="List the N most frequent words")
     top.add_argument("n", type=int)
     top.add_argument("file", nargs="?", default="-", help="Read stdin if omitted or -")
+    for command in (count, top):
+        command.add_argument("--ignore-case", action="store_true", help="Fold word case")
+        command.add_argument("--stopwords", metavar="PATH", help="Skip words listed one per line")
     return parser
 
 
@@ -27,6 +30,20 @@ def main(argv=None):
     if args.command == "top" and args.n < 0:
         parser.error("N must be non-negative")
     try:
+        def normalize(word):
+            return word.casefold() if args.ignore_case else word
+
+        stopwords = set()
+        if args.stopwords:
+            with open(args.stopwords, encoding="utf-8") as exclusions:
+                stopwords = {normalize(line.strip()) for line in exclusions}
+
+        def filtered_words(line):
+            for word in line.split():
+                word = normalize(word)
+                if word not in stopwords:
+                    yield word
+
         stream = nullcontext(sys.stdin) if args.file == "-" else open(
             args.file, encoding="utf-8", newline=""
         )
@@ -35,11 +52,11 @@ def main(argv=None):
                 lines = words = characters = 0
                 for line in source:
                     lines += line.count("\n")
-                    words += len(line.split())
+                    words += sum(1 for _ in filtered_words(line))
                     characters += len(line)
                 print(lines, words, characters)
             else:
-                frequencies = Counter(word for line in source for word in line.split())
+                frequencies = Counter(word for line in source for word in filtered_words(line))
                 ranked = sorted(frequencies, key=lambda word: (-frequencies[word], word))
                 for word in ranked[:args.n]:
                     print(word, frequencies[word])
