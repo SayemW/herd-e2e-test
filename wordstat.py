@@ -2,6 +2,7 @@
 """wordstat: word statistics for text. See README.md for the tasks."""
 
 import argparse
+import json
 import sys
 from collections import Counter
 from contextlib import nullcontext
@@ -16,6 +17,7 @@ def build_parser():
     top.add_argument("n", type=int)
     top.add_argument("file", nargs="?", default="-", help="Read stdin if omitted or -")
     for command in (count, top):
+        command.add_argument("--json", action="store_true", help="Print JSON")
         command.add_argument("--ignore-case", action="store_true", help="Fold word case")
         command.add_argument("--stopwords", metavar="PATH", help="Skip words listed one per line")
     return parser, {"count": count, "top": top}
@@ -60,12 +62,19 @@ def main(argv=None):
                     lines += line.count("\n")
                     words += sum(1 for _ in filtered_words(line))
                     characters += len(line)
-                print(lines, words, characters)
+                if args.json:
+                    print(json.dumps(dict(lines=lines, words=words, characters=characters)))
+                else:
+                    print(lines, words, characters)
             else:
                 frequencies = Counter(word for line in source for word in filtered_words(line))
                 ranked = sorted(frequencies, key=lambda word: (-frequencies[word], word))
-                for word in ranked[:args.n]:
-                    print(word, frequencies[word])
+                if args.json:
+                    results = [dict(word=w, count=frequencies[w]) for w in ranked[:args.n]]
+                    print(json.dumps(results, ensure_ascii=False))
+                else:
+                    for word in ranked[:args.n]:
+                        print(word, frequencies[word])
     except (OSError, UnicodeError) as error:
         parser.error(str(error))
     return 0
