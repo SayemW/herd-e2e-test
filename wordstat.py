@@ -7,7 +7,7 @@ import sys
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers = parser.add_subparsers(dest="command")
     count_parser = subparsers.add_parser("count", help="count lines, words, and characters")
     count_parser.add_argument("file", metavar="FILE")
     return parser
@@ -20,6 +20,9 @@ def count_text(text):
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 1
     try:
         with open(args.file, encoding="utf-8", newline="") as source:
             lines, words, characters = count_text(source.read())
