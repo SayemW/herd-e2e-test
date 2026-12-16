@@ -15,6 +15,8 @@ def build_parser():
     top = sub.add_parser("top", help="print the N most common words and their counts")
     top.add_argument("n", metavar="N", type=int)
     top.add_argument("file", metavar="FILE", nargs="?", default="-")
+    top.add_argument("--ignore-case", action="store_true", help="fold case before counting")
+    top.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
     for command in (parser, count, top):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
                              help="print results as JSON")
@@ -27,8 +29,11 @@ def count_text(text):
     return text.count("\n"), len(text.split()), len(text)
 
 
-def top_words(text, n):
-    counts = Counter(text.split())
+def top_words(text, n, ignore_case=False, stopwords=()):
+    if ignore_case:
+        text = text.lower()
+        stopwords = {word.lower() for word in stopwords}
+    counts = Counter(word for word in text.split() if word not in stopwords)
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:n]
 
 
@@ -37,6 +42,10 @@ def read_file(path):
         return sys.stdin.read()
     with open(path, encoding="utf-8") as handle:
         return handle.read()
+
+
+def read_stopwords(path):
+    return set(read_file(path).split())
 
 
 def main(argv=None):
@@ -49,6 +58,7 @@ def main(argv=None):
         parser.error("N must be non-negative")
     try:
         text = read_file(args.file)
+        stopwords = read_stopwords(args.stopwords) if args.command == "top" and args.stopwords else set()
     except OSError as err:
         print(f"wordstat: {err}", file=sys.stderr)
         return 1
@@ -60,7 +70,7 @@ def main(argv=None):
         else:
             print(f"{lines} {words} {chars}")
     else:
-        ranked = top_words(text, args.n)
+        ranked = top_words(text, args.n, args.ignore_case, stopwords)
         if args.json:
             print(json.dumps([{"word": word, "count": count} for word, count in ranked]))
         else:

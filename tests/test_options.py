@@ -1,0 +1,39 @@
+import io
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import wordstat
+
+
+class OptionsTests(unittest.TestCase):
+    def test_ignore_case(self):
+        self.assertEqual(wordstat.top_words("A a b", 5, ignore_case=True), [("a", 2), ("b", 1)])
+
+    def test_case_sensitive_by_default(self):
+        self.assertEqual(wordstat.top_words("A a", 5), [("A", 1), ("a", 1)])
+
+    def test_stopwords(self):
+        self.assertEqual(wordstat.top_words("the cat the dog", 5, stopwords={"the"}),
+                         [("cat", 1), ("dog", 1)])
+
+    def test_stopwords_fold_with_ignore_case(self):
+        self.assertEqual(wordstat.top_words("The cat", 5, ignore_case=True, stopwords={"THE"}),
+                         [("cat", 1)])
+
+    def test_cli(self):
+        with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8") as f:
+            f.write("the\nof\n")
+        try:
+            out = io.StringIO()
+            with patch("sys.stdin", io.StringIO("The cat of the Cat")), redirect_stdout(out):
+                code = wordstat.main(["top", "3", "--ignore-case", "--stopwords", f.name])
+            self.assertEqual((code, out.getvalue()), (0, "cat 2\n"))
+        finally:
+            os.unlink(f.name)
+
+    def test_missing_stopwords_file(self):
+        with patch("sys.stdin", io.StringIO("a")):
+            self.assertEqual(wordstat.main(["top", "1", "-", "--stopwords", "/nonexistent"]), 1)
