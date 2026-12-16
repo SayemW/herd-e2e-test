@@ -48,3 +48,12 @@ class WordstatTests(unittest.TestCase):
     def test_option_before_stdin(self):
         output = self.cli("top", "1", "--json", "-", text="a a")
         self.assertEqual(json.loads(output), [{"word": "a", "count": 2}])
+
+    def test_stopwords_respect_case_mode(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stop = Path(folder) / "stop"
+            stop.write_text("Straße\n", encoding="utf-8")
+            args = ("top", "2", "--stopwords", stop)
+            text = "Straße STRASSE"
+            self.assertEqual(self.cli(*args, text=text), "STRASSE 1\n")
+            self.assertEqual(self.cli(*args, "--ignore-case", text=text), "")
