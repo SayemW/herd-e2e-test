@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -148,6 +149,46 @@ class CliTests(unittest.TestCase):
         ):
             with self.subTest(args=args):
                 self.fails(*args)
+
+    def json_ok(self, *args, stdin=b""):
+        out = self.ok(*args, stdin=stdin)
+        self.assertEqual(out.count("\n"), 1, out)
+        return json.loads(out)
+
+    def test_count_json(self):
+        self.path.write_bytes(CRLF_TEXT)
+        self.assertEqual(
+            self.json_ok("count", "--json", self.path),
+            {"lines": 1, "words": 3, "characters": 10, "file": str(self.path)},
+        )
+        for source in ([], ["-"]):
+            with self.subTest(source=source):
+                self.assertEqual(
+                    self.json_ok("count", "--json", *source, stdin=CRLF_TEXT),
+                    {"lines": 1, "words": 3, "characters": 10, "file": None},
+                )
+
+    def test_top_json(self):
+        self.assertEqual(
+            self.json_ok("top", 2, "--json", "--ignore-case", self.path),
+            [{"word": "the", "count": 3}, {"word": "strasse", "count": 2}],
+        )
+        self.assertEqual(self.json_ok("top", 0, "--json", self.path), [])
+        self.path.write_text("The the\n", encoding="utf-8")
+        self.assertEqual(
+            self.json_ok("top", 5, "--json", "--ignore-case", "--stopwords", self.stopwords, self.path), []
+        )
+
+    def test_json_keeps_non_ascii(self):
+        path = self.dir / "猫.txt"
+        path.write_bytes(CRLF_TEXT)
+        self.assertIn(f'"file": "{path}"', self.ok("count", "--json", path))
+        out = self.ok("top", 3, "--json", stdin=CRLF_TEXT)
+        self.assertIn("猫", out)
+        self.assertEqual(
+            json.loads(out),
+            [{"word": "one", "count": 1}, {"word": "two", "count": 1}, {"word": "猫", "count": 1}],
+        )
 
     def test_closed_stdin_exits_2(self):
         # With fd 0 closed, Python sets sys.stdin to None.
