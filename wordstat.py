@@ -2,6 +2,7 @@
 """wordstat: word statistics for text. See README.md for the tasks."""
 
 import argparse
+import json
 import sys
 from collections import Counter
 
@@ -73,13 +74,15 @@ def build_parser():
     filters = argparse.ArgumentParser(add_help=False)
     filters.add_argument("--ignore-case", action="store_true", help="fold case, so The and the are one word")
     filters.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
+    output = argparse.ArgumentParser(add_help=False)
+    output.add_argument("--json", action="store_true", help="print JSON instead of text")
     commands = parser.add_subparsers(dest="command")
     count_parser = commands.add_parser(
-        "count", parents=[filters], help="print lines, words and characters, like wc"
+        "count", parents=[filters, output], help="print lines, words and characters, like wc"
     )
     count_parser.add_argument("file", **FILE_ARGUMENT)
     top_parser = commands.add_parser(
-        "top", parents=[filters], help="print the N most common words with their counts"
+        "top", parents=[filters, output], help="print the N most common words with their counts"
     )
     top_parser.add_argument("n", metavar="N", type=non_negative, help="how many words to print")
     top_parser.add_argument("file", **FILE_ARGUMENT)
@@ -112,10 +115,19 @@ def main(argv=None):
             parser.error(f"{args.stopwords}: {error}")
     if args.command == "count":
         lines, word_count, chars = count(text, **options)
-        print(f"{lines} {word_count} {chars}" if from_stdin else f"{lines} {word_count} {chars} {args.file}")
+        if args.json:
+            name = None if from_stdin else args.file
+            result = {"lines": lines, "words": word_count, "characters": chars, "file": name}
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            print(f"{lines} {word_count} {chars}" if from_stdin else f"{lines} {word_count} {chars} {args.file}")
     else:
-        for word, number in top(text, args.n, **options):
-            print(f"{number} {word}")
+        ranked = top(text, args.n, **options)
+        if args.json:
+            print(json.dumps([{"word": word, "count": number} for word, number in ranked], ensure_ascii=False))
+        else:
+            for word, number in ranked:
+                print(f"{number} {word}")
     return 0
 
 
