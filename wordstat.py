@@ -10,10 +10,10 @@ def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
     sub = parser.add_subparsers(dest="command")
     count = sub.add_parser("count", help="print lines, words and characters")
-    count.add_argument("file", metavar="FILE")
+    count.add_argument("file", metavar="FILE", nargs="?", default="-")
     top = sub.add_parser("top", help="print the N most common words and their counts")
     top.add_argument("n", metavar="N", type=int)
-    top.add_argument("file", metavar="FILE")
+    top.add_argument("file", metavar="FILE", nargs="?", default="-")
     return parser
 
 
@@ -28,6 +28,8 @@ def top_words(text, n):
 
 
 def read_file(path):
+    if path == "-":
+        return sys.stdin.read()
     with open(path, encoding="utf-8") as handle:
         return handle.read()
 
