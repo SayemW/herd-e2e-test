@@ -31,8 +31,8 @@ def count_text(text):
 
 def top_words(text, n, ignore_case=False, stopwords=()):
     if ignore_case:
-        text = text.lower()
-        stopwords = {word.lower() for word in stopwords}
+        text = text.casefold()
+        stopwords = {word.casefold() for word in stopwords}
     counts = Counter(word for word in text.split() if word not in stopwords)
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:n]
 
