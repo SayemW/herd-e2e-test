@@ -57,6 +57,8 @@ def main(argv=None):
     if args.command == "top" and args.n < 0:
         parser.error("N must be non-negative")
     try:
+        if args.command == "top" and args.file == "-" and args.stopwords == "-":
+            parser.error("FILE and --stopwords cannot both read from stdin")
         text = read_file(args.file)
         stopwords = read_stopwords(args.stopwords) if args.command == "top" and args.stopwords else set()
     except OSError as err:
