@@ -59,7 +59,7 @@ def main(argv=None):
     try:
         text = read_file(args.file)
         stopwords = read_stopwords(args.stopwords) if args.command == "top" and args.stopwords else set()
-    except OSError as err:
+    except (OSError, UnicodeDecodeError) as err:
         print(f"wordstat: {err}", file=sys.stderr)
         return 1
 
