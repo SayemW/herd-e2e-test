@@ -13,8 +13,9 @@ def build_parser():
     count = sub.add_parser("count", help="print lines, words and characters")
     count.add_argument("file", metavar="FILE", nargs="?", default="-")
     top = sub.add_parser("top", help="print the N most common words and their counts")
-    top.add_argument("n", metavar="N", type=int)
-    top.add_argument("file", metavar="FILE", nargs="?", default="-")
+    # One list, split in main(): argparse would otherwise match an empty FILE
+    # right after N and leave a FILE that follows an option unparsed.
+    top.add_argument("operands", metavar="N [FILE]", nargs="+")
     top.add_argument("--ignore-case", action="store_true", help="fold case before counting")
     top.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
     for command in (parser, count, top):
@@ -50,12 +51,27 @@ def read_stopwords(path):
 
 def main(argv=None):
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    if args.command == "top":
+        # Positionals that follow an option (`top 3 --ignore-case FILE`).
+        stray = [item for item in extra if item.startswith("-") and item != "-"]
+        args.operands += [item for item in extra if item not in stray]
+        extra = stray
+    if extra:
+        parser.error("unrecognized arguments: " + " ".join(extra))
     if args.command is None:
         parser.print_help()
         return 1
-    if args.command == "top" and args.n < 0:
-        parser.error("N must be non-negative")
+    if args.command == "top":
+        if len(args.operands) > 2:
+            parser.error("unrecognized arguments: " + " ".join(args.operands[2:]))
+        try:
+            args.n = int(args.operands[0])
+        except ValueError:
+            parser.error(f"argument N: invalid int value: {args.operands[0]!r}")
+        if args.n < 0:
+            parser.error("N must be non-negative")
+        args.file = args.operands[1] if len(args.operands) == 2 else "-"
     try:
         text = read_file(args.file)
         stopwords = read_stopwords(args.stopwords) if args.command == "top" and args.stopwords else set()
