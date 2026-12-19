@@ -3,6 +3,7 @@ import io
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import wordstat
 
@@ -34,8 +35,14 @@ class FlagOrderTest(unittest.TestCase):
         self.assertEqual(run("count", "--json", self.path)[1], run("--json", "count", self.path)[1])
         self.assertEqual(run("top", "1", "--json", self.path)[1], '[{"word": "b", "count": 2}]\n')
 
+    def test_dash_filename_after_separator(self):
+        with patch.object(wordstat, "read_file", return_value="A a") as read:
+            self.assertEqual(run("top", "1", "--ignore-case", "--", "-input"), (0, "a 2\n"))
+            read.assert_called_once_with("-input")
+
     def test_bad_operands(self):
-        for argv in (["top", "x", self.path], ["top", "1", self.path, "extra"], ["top"]):
+        for argv in (["top", "1", "--unknown", "--", "-input"],
+                     ["top", "x", self.path], ["top", "1", self.path, "extra"], ["top"]):
             with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(io.StringIO()):
                 wordstat.main(argv)
             self.assertEqual(ctx.exception.code, 2)

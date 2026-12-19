@@ -54,8 +54,16 @@ def main(argv=None):
     args, extra = parser.parse_known_args(argv)
     if args.command == "top":
         # Positionals that follow an option (`top 3 --ignore-case FILE`).
-        stray = [item for item in extra if item.startswith("-") and item != "-"]
-        args.operands += [item for item in extra if item not in stray]
+        # argparse may leave the separator among the remaining arguments.
+        stray = []
+        for index, item in enumerate(extra):
+            if item == "--":
+                args.operands.extend(extra[index + 1:])
+                break
+            if item.startswith("-") and item != "-":
+                stray.append(item)
+            else:
+                args.operands.append(item)
         extra = stray
     if extra:
         parser.error("unrecognized arguments: " + " ".join(extra))
