@@ -58,7 +58,9 @@ def main(argv=None):
         parser.error("N must be non-negative")
     try:
         text = read_file(args.file)
-        stopwords = read_stopwords(args.stopwords) if args.command == "top" and args.stopwords else set()
+        stopwords = set()
+        if args.command == "top" and args.stopwords is not None:
+            stopwords = read_stopwords(args.stopwords)
     except OSError as err:
         print(f"wordstat: {err}", file=sys.stderr)
         return 1
