@@ -41,3 +41,11 @@ class OptionsTests(unittest.TestCase):
     def test_missing_stopwords_file(self):
         with patch("sys.stdin", io.StringIO("a")):
             self.assertEqual(wordstat.main(["top", "1", "-", "--stopwords", "/nonexistent"]), 1)
+
+    def test_empty_stopwords_path(self):
+        with patch("sys.stdin", io.StringIO("a")), patch("sys.stderr", io.StringIO()) as err:
+            with redirect_stdout(io.StringIO()) as out:
+                code = wordstat.main(["top", "1", "--stopwords", ""])
+        self.assertEqual(code, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("wordstat:", err.getvalue())
