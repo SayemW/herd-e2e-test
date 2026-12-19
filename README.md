@@ -26,3 +26,8 @@ Each task is small and separate. Claim one before you start.
 - Standard library only. No new dependencies.
 - One pull request per task. Keep it small.
 - Tests must pass before merging.
+
+## Contributing
+
+Fork the repository, branch from `main`, keep your pull request to one
+task, and run the tests before you open it.
