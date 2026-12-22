@@ -3,11 +3,15 @@
 
 import argparse
 import sys
+from collections import Counter
 
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="wordstat", description="Word statistics for text.")
-    parser.add_subparsers(dest="command")
+    commands = parser.add_subparsers(dest="command")
+    top = commands.add_parser("top", help="show the most common words")
+    top.add_argument("n", type=int, metavar="N")
+    top.add_argument("file", metavar="FILE")
     return parser
 
 
@@ -17,8 +21,19 @@ def main(argv=None):
     if args.command is None:
         parser.print_help()
         return 1
-    print(f"{args.command}: not implemented yet", file=sys.stderr)
-    return 2
+    if args.command == "top":
+        if args.n < 0:
+            parser.error("N must be non-negative")
+        counts = Counter()
+        try:
+            with open(args.file, encoding="utf-8") as source:
+                for line in source:
+                    counts.update(line.split())
+        except (OSError, UnicodeError) as error:
+            parser.error(str(error))
+        for word in sorted(counts, key=lambda word: (-counts[word], word))[:args.n]:
+            print(word, counts[word])
+        return 0
 
 
 if __name__ == "__main__":
