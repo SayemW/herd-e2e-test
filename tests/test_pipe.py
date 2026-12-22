@@ -22,6 +22,16 @@ class BrokenPipeTests(unittest.TestCase):
                     os.close(write_end)
                 self.assertEqual((result.returncode, result.stderr), (1, b""))
 
+    def test_closed_stdout_is_quiet_for_help(self):
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        try:
+            result = subprocess.run(
+                [sys.executable, SCRIPT, "--help"], stdout=write_end, stderr=subprocess.PIPE)
+        finally:
+            os.close(write_end)
+        self.assertEqual((result.returncode, result.stderr), (1, b""))
+
 
 if __name__ == "__main__":
     unittest.main()

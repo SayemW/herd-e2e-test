@@ -82,8 +82,10 @@ def main(argv=None):
 
 if __name__ == "__main__":
     try:
-        code = main()
-        sys.stdout.flush()
+        try:
+            code = main()
+        finally:
+            sys.stdout.flush()  # --help leaves main() by raising SystemExit
     except BrokenPipeError:
         # The reader went away (`| head`). Keep the exit-time flush quiet too.
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
