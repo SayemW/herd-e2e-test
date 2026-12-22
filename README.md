@@ -16,9 +16,10 @@ Run from the repository root with Python 3.9 or newer. Choose one command.
 python3 wordstat.py count [FILE]
 python3 wordstat.py top N [FILE]
 python3 wordstat.py time [FILE]
+python3 wordstat.py longest [FILE]
 ```
 
-All three commands accept a
+All commands accept a
 UTF-8 file path. Omit the path or use `-` to read standard input, which is
 also read as UTF-8.
 
@@ -76,6 +77,17 @@ minute, rounded up to whole minutes. Empty text takes 0. For the example below, 
 ```console
 $ printf 'pear apple pear\n' | python3 wordstat.py time
 1
+```
+
+### Longest word
+
+`longest [FILE]` prints the longest whitespace-separated word. If several
+words share the maximum length, it prints the first. Empty input prints
+nothing; with `--json`, it prints `{"word": null}`.
+
+```console
+$ printf 'pear apple strawberry pear\n' | python3 wordstat.py longest
+strawberry
 ```
 
 ## Tasks
