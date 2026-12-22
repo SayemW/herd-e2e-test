@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import math
 import sys
 from collections import Counter
 
@@ -12,13 +13,15 @@ def build_parser():
     sub = parser.add_subparsers(dest="command")
     count = sub.add_parser("count", help="print lines, words and characters")
     count.add_argument("file", metavar="FILE", nargs="?", default="-")
+    time = sub.add_parser("time", help="print the reading time in whole minutes")
+    time.add_argument("file", metavar="FILE", nargs="?", default="-")
     top = sub.add_parser("top", help="print the N most common words and their counts")
     # One list, split in main(): argparse would otherwise match an empty FILE
     # right after N and leave a FILE that follows an option unparsed.
     top.add_argument("operands", metavar="N [FILE]", nargs="+")
     top.add_argument("--ignore-case", action="store_true", help="fold case before counting")
     top.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
-    for command in (parser, count, top):
+    for command in (parser, count, time, top):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
                              help="print results as JSON")
     parser.set_defaults(json=False)
@@ -28,6 +31,11 @@ def build_parser():
 def count_text(text):
     """Return (lines, words, characters) of text, like `wc`."""
     return text.count("\n"), len(text.split()), len(text)
+
+
+def reading_minutes(text):
+    """Return whole minutes to read text at 200 words a minute, rounded up."""
+    return math.ceil(len(text.split()) / 200)
 
 
 def top_words(text, n, ignore_case=False, stopwords=()):
@@ -89,6 +97,9 @@ def main(argv=None):
             print(json.dumps({"lines": lines, "words": words, "chars": chars}))
         else:
             print(f"{lines} {words} {chars}")
+    elif args.command == "time":
+        minutes = reading_minutes(text)
+        print(json.dumps({"minutes": minutes}) if args.json else minutes)
     else:
         ranked = top_words(text, args.n, args.ignore_case, stopwords)
         if args.json:
