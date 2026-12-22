@@ -1,4 +1,7 @@
 import io
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -24,3 +27,17 @@ class EncodingTests(unittest.TestCase):
                     self.assertEqual(stdout.getvalue(), "")
                     self.assertIn("wordstat:", stderr.getvalue())
                     self.assertIn("utf-8", stderr.getvalue())
+
+    def test_stdin_is_utf8_whatever_its_encoding(self):
+        script = Path(wordstat.__file__)
+        env = dict(os.environ, PYTHONIOENCODING="latin-1")
+
+        def count(data):
+            return subprocess.run([sys.executable, str(script), "count"],
+                                  input=data, env=env, capture_output=True)
+
+        good = count("\u00e9\r\n".encode("utf-8"))
+        self.assertEqual((good.returncode, good.stdout.split()), (0, [b"1", b"1", b"3"]))
+        bad = count(b"\xff")
+        self.assertEqual((bad.returncode, bad.stdout), (1, b""))
+        self.assertIn(b"wordstat:", bad.stderr)
