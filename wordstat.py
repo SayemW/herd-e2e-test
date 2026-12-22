@@ -3,6 +3,8 @@
 
 import argparse
 import json
+import math
+import os
 import sys
 from collections import Counter
 
@@ -12,12 +14,15 @@ def build_parser():
     sub = parser.add_subparsers(dest="command")
     count = sub.add_parser("count", help="print lines, words and characters")
     count.add_argument("file", metavar="FILE", nargs="?", default="-")
+    time = sub.add_parser("time", help="print the reading time in whole minutes")
+    time.add_argument("file", metavar="FILE", nargs="?", default="-")
     top = sub.add_parser("top", help="print the N most common words and their counts")
-    top.add_argument("n", metavar="N", type=int)
-    top.add_argument("file", metavar="FILE", nargs="?", default="-")
+    # One list, split in main(): argparse would otherwise match an empty FILE
+    # right after N and leave a FILE that follows an option unparsed.
+    top.add_argument("operands", metavar="N [FILE]", nargs="+")
     top.add_argument("--ignore-case", action="store_true", help="fold case before counting")
     top.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
-    for command in (parser, count, top):
+    for command in (parser, count, time, top):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
                              help="print results as JSON")
     parser.set_defaults(json=False)
@@ -27,6 +32,11 @@ def build_parser():
 def count_text(text):
     """Return (lines, words, characters) of text, like `wc`."""
     return text.count("\n"), len(text.split()), len(text)
+
+
+def reading_minutes(text):
+    """Return whole minutes to read text at 200 words a minute, rounded up."""
+    return math.ceil(len(text.split()) / 200)
 
 
 def top_words(text, n, ignore_case=False, stopwords=()):
@@ -40,7 +50,7 @@ def top_words(text, n, ignore_case=False, stopwords=()):
 def read_file(path):
     if path == "-":
         return sys.stdin.read()
-    with open(path, encoding="utf-8") as handle:
+    with open(path, encoding="utf-8", newline="") as handle:
         return handle.read()
 
 
@@ -50,18 +60,37 @@ def read_stopwords(path):
 
 def main(argv=None):
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    if args.command == "top":
+        # Positionals that follow an option (`top 3 --ignore-case FILE`).
+        # argparse may leave "--" here too; everything after it is a positional.
+        end = extra.index("--") if "--" in extra else len(extra)
+        stray = [item for item in extra[:end] if item.startswith("-") and item != "-"]
+        args.operands += [item for item in extra[:end] if item not in stray] + extra[end + 1:]
+        extra = stray
+    if extra:
+        parser.error("unrecognized arguments: " + " ".join(extra))
     if args.command is None:
         parser.print_help()
         return 1
-    if args.command == "top" and args.n < 0:
-        parser.error("N must be non-negative")
+    if args.command == "top":
+        if len(args.operands) > 2:
+            parser.error("unrecognized arguments: " + " ".join(args.operands[2:]))
+        try:
+            args.n = int(args.operands[0])
+        except ValueError:
+            parser.error(f"argument N: invalid int value: {args.operands[0]!r}")
+        if args.n < 0:
+            parser.error("N must be non-negative")
+        args.file = args.operands[1] if len(args.operands) == 2 else "-"
     try:
+        if args.command == "top" and args.file == "-" and args.stopwords == "-":
+            parser.error("FILE and --stopwords cannot both read from stdin")
         text = read_file(args.file)
         stopwords = set()
         if args.command == "top" and args.stopwords is not None:
             stopwords = read_stopwords(args.stopwords)
-    except OSError as err:
+    except (OSError, UnicodeDecodeError) as err:
         print(f"wordstat: {err}", file=sys.stderr)
         return 1
 
@@ -71,6 +100,9 @@ def main(argv=None):
             print(json.dumps({"lines": lines, "words": words, "chars": chars}))
         else:
             print(f"{lines} {words} {chars}")
+    elif args.command == "time":
+        minutes = reading_minutes(text)
+        print(json.dumps({"minutes": minutes}) if args.json else minutes)
     else:
         ranked = top_words(text, args.n, args.ignore_case, stopwords)
         if args.json:
@@ -82,4 +114,13 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        try:
+            code = main()
+        finally:
+            sys.stdout.flush()  # --help leaves main() by raising SystemExit
+    except BrokenPipeError:
+        # The reader went away (`| head`). Keep the exit-time flush quiet too.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        code = 1
+    sys.exit(code)

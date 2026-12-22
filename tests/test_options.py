@@ -2,7 +2,7 @@ import io
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 import wordstat
@@ -49,3 +49,25 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.getvalue(), "")
         self.assertIn("wordstat:", err.getvalue())
+
+    def test_conflicting_stdin_sources(self):
+        for files in ([], ["-"]):
+            with self.subTest(files=files):
+                source = io.StringIO("the cat")
+                err = io.StringIO()
+                with patch("sys.stdin", source), redirect_stderr(err):
+                    with self.assertRaises(SystemExit) as exc:
+                        wordstat.main(["top", "2", *files, "--stopwords", "-"])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertIn("FILE and --stopwords cannot both read from stdin", err.getvalue())
+                self.assertEqual(source.tell(), 0)
+
+    def test_stopwords_from_stdin_with_input_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "input.txt")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("the cat")
+            out = io.StringIO()
+            with patch("sys.stdin", io.StringIO("the\n")), redirect_stdout(out):
+                code = wordstat.main(["top", "2", path, "--stopwords", "-"])
+            self.assertEqual((code, out.getvalue()), (0, "cat 1\n"))
