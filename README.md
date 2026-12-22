@@ -6,15 +6,24 @@ A tiny command-line tool that reports word statistics for text. Python 3.9+, **s
 
 ## Goal
 
-`python3 wordstat.py [FILE]` should work like a friendly `wc` with a few extras. When every task below is done, the project is done.
+Wordstat extends `wc`-style counts with word rankings and reading time estimates. When every task below is done, the project is done.
 
 ## Usage
 
-Run from the repository root with Python 3.9 or newer. Both commands accept a
+Run from the repository root with Python 3.9 or newer. Choose one command.
+
+```text
+python3 wordstat.py count [FILE]
+python3 wordstat.py top N [FILE]
+python3 wordstat.py time [FILE]
+```
+
+All three commands accept a
 UTF-8 file path. Omit the path or use `-` to read standard input.
 
 `count [FILE]` prints newline, word and character counts, in that order.
-The final newline in this example counts as one character.
+Characters are Unicode code points. For example, the flag 🇫🇮 counts as two
+characters. The final newline in the example below counts as one.
 
 ```console
 $ printf 'pear apple pear\n' > sample.txt
@@ -53,8 +62,8 @@ $ printf 'The Pear the pear apple\n' | python3 wordstat.py top 2 --ignore-case -
 ### Reading time
 
 `time [FILE]` prints how many minutes the text takes to read, at 200 words a
-minute, rounded up to whole minutes. Empty text takes 0. With `--json` it
-prints `{"minutes": 1}`.
+minute, rounded up to whole minutes. Empty text takes 0. For the example below, adding
+`--json` gives `{"minutes": 1}`.
 
 ```console
 $ printf 'pear apple pear\n' | python3 wordstat.py time
