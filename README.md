@@ -36,6 +36,31 @@ Add `--json` before or after the command for machine-readable output.
 For the sample above, `count` returns `{"lines": 1, "words": 3, "chars": 16}`
 and `top 1` returns `[{"word": "pear", "count": 2}]`.
 
+### Filtering words with `top`
+
+Use `--stopwords PATH` to exclude words listed in a UTF-8 file, one per
+line. Add `--ignore-case` to fold case in both the input and the stopword
+list. The output uses the folded spelling.
+
+With `the` on its own line in `stopwords.txt`, this command skips both
+`The` and `the` and counts `Pear` and `pear` together.
+
+```console
+$ printf 'The Pear the pear apple\n' | python3 wordstat.py top 2 --ignore-case --stopwords stopwords.txt --json
+[{"word": "pear", "count": 2}, {"word": "apple", "count": 1}]
+```
+
+### Reading time
+
+`time [FILE]` prints how many minutes the text takes to read, at 200 words a
+minute, rounded up to whole minutes. Empty text takes 0. With `--json` it
+prints `{"minutes": 1}`.
+
+```console
+$ printf 'pear apple pear\n' | python3 wordstat.py time
+1
+```
+
 ## Tasks
 
 Each task is small and separate. Claim one before you start.
