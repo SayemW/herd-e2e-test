@@ -17,6 +17,7 @@ python3 wordstat.py count [FILE]
 python3 wordstat.py top N [FILE]
 python3 wordstat.py time [FILE]
 python3 wordstat.py longest [FILE]
+python3 wordstat.py shortest [FILE]
 ```
 
 All commands accept a
@@ -88,6 +89,17 @@ nothing; with `--json`, it prints `{"word": null}`.
 ```console
 $ printf 'pear apple strawberry pear\n' | python3 wordstat.py longest
 strawberry
+```
+
+### Shortest word
+
+`shortest [FILE]` prints the shortest whitespace-separated word. If several
+words share the minimum length, it prints the first. Empty input prints
+nothing; with `--json`, it prints `{"word": null}`.
+
+```console
+$ printf 'strawberry pear fig plum\n' | python3 wordstat.py shortest
+fig
 ```
 
 ## Tasks

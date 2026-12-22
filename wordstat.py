@@ -18,13 +18,15 @@ def build_parser():
     time.add_argument("file", metavar="FILE", nargs="?", default="-")
     longest = sub.add_parser("longest", help="print the longest word")
     longest.add_argument("file", metavar="FILE", nargs="?", default="-")
+    shortest = sub.add_parser("shortest", help="print the shortest word")
+    shortest.add_argument("file", metavar="FILE", nargs="?", default="-")
     top = sub.add_parser("top", help="print the N most common words and their counts")
     # One list, split in main(): argparse would otherwise match an empty FILE
     # right after N and leave a FILE that follows an option unparsed.
     top.add_argument("operands", metavar="N [FILE]", nargs="+")
     top.add_argument("--ignore-case", action="store_true", help="fold case before counting")
     top.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
-    for command in (parser, count, time, longest, top):
+    for command in (parser, count, time, longest, shortest, top):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
                              help="print results as JSON")
     parser.set_defaults(json=False)
@@ -44,6 +46,11 @@ def reading_minutes(text):
 def longest_word(text):
     """Return the first longest whitespace-separated word, or None if empty."""
     return max(text.split(), key=len, default=None)
+
+
+def shortest_word(text):
+    """Return the first shortest whitespace-separated word, or None if empty."""
+    return min(text.split(), key=len, default=None)
 
 
 def top_words(text, n, ignore_case=False, stopwords=()):
@@ -121,8 +128,9 @@ def main(argv=None):
         else:
             for word, count in ranked:
                 print(f"{word} {count}")
-    else:
-        word = longest_word(text)
+    elif args.command in ("longest", "shortest"):
+        finder = longest_word if args.command == "longest" else shortest_word
+        word = finder(text)
         if args.json:
             print(json.dumps({"word": word}))
         elif word is not None:
