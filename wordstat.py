@@ -73,6 +73,8 @@ def main(argv=None):
             parser.error("N must be non-negative")
         args.file = args.operands[1] if len(args.operands) == 2 else "-"
     try:
+        if args.command == "top" and args.file == "-" and args.stopwords == "-":
+            parser.error("FILE and --stopwords cannot both read from stdin")
         text = read_file(args.file)
         stopwords = read_stopwords(args.stopwords) if args.command == "top" and args.stopwords else set()
     except (OSError, UnicodeDecodeError) as err:
