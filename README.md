@@ -32,6 +32,10 @@ pear 2
 apple 1
 ```
 
+Add `--json` before or after the command for machine-readable output.
+For the sample above, `count` returns `{"lines": 1, "words": 3, "chars": 16}`
+and `top 1` returns `[{"word": "pear", "count": 2}]`.
+
 ## Tasks
 
 Each task is small and separate. Claim one before you start.
