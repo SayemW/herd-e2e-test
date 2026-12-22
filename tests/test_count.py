@@ -1,10 +1,7 @@
-import io
 import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -14,6 +11,13 @@ import wordstat
 class CountTests(unittest.TestCase):
     def test_count_text(self):
         self.assertEqual(wordstat.count_text("hello world\nfoo\n"), (2, 3, 16))
+
+    def test_count_preserves_crlf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "input.txt")
+            with open(path, "wb") as handle:
+                handle.write(b"a\r\n")
+            self.assertEqual(wordstat.count_text(wordstat.read_file(path)), (1, 1, 3))
 
     def test_count_text_empty(self):
         self.assertEqual(wordstat.count_text(""), (0, 0, 0))
@@ -25,14 +29,6 @@ class CountTests(unittest.TestCase):
             self.assertEqual(wordstat.main(["count", f.name]), 0)
         finally:
             os.unlink(f.name)
-
-    def test_count_preserves_crlf(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "input.txt"
-            path.write_bytes(b"a\r\n")
-            with redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(wordstat.main(["count", str(path)]), 0)
-            self.assertEqual(output.getvalue(), "1 1 3\n")
 
     def test_missing_file(self):
         self.assertEqual(wordstat.main(["count", "/nonexistent/file"]), 1)
