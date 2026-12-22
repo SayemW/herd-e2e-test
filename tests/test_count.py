@@ -14,6 +14,13 @@ class CountTests(unittest.TestCase):
     def test_count_text(self):
         self.assertEqual(wordstat.count_text("hello world\nfoo\n"), (2, 3, 16))
 
+    def test_count_preserves_crlf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "input.txt")
+            with open(path, "wb") as handle:
+                handle.write(b"a\r\n")
+            self.assertEqual(wordstat.count_text(wordstat.read_file(path)), (1, 1, 3))
+
     def test_count_text_empty(self):
         self.assertEqual(wordstat.count_text(""), (0, 0, 0))
 
