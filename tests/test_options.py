@@ -12,6 +12,10 @@ class OptionsTests(unittest.TestCase):
     def test_ignore_case(self):
         self.assertEqual(wordstat.top_words("A a b", 5, ignore_case=True), [("a", 2), ("b", 1)])
 
+    def test_unicode_case_folding(self):
+        ranked = wordstat.top_words("Straße STRASSE Fuß", 5, ignore_case=True, stopwords={"FUSS"})
+        self.assertEqual(ranked, [("strasse", 2)])
+
     def test_case_sensitive_by_default(self):
         self.assertEqual(wordstat.top_words("A a", 5), [("A", 1), ("a", 1)])
 
