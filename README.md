@@ -22,6 +22,13 @@ All three commands accept a
 UTF-8 file path. Omit the path or use `-` to read standard input, which is
 also read as UTF-8.
 
+```console
+$ printf 'pear apple pear\n' | python3 wordstat.py count
+1 3 16
+$ printf 'pear apple pear\n' | python3 wordstat.py count -
+1 3 16
+```
+
 `count [FILE]` prints newline, word and character counts, in that order.
 Characters are Unicode code points. For example, the flag 🇫🇮 counts as two
 characters. The final newline in the example below counts as one.
