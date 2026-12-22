@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import os
 import sys
 from collections import Counter
 
@@ -111,4 +112,13 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        try:
+            code = main()
+        finally:
+            sys.stdout.flush()  # --help leaves main() by raising SystemExit
+    except BrokenPipeError:
+        # The reader went away (`| head`). Keep the exit-time flush quiet too.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        code = 1
+    sys.exit(code)
