@@ -36,6 +36,17 @@ Add `--json` before or after the command for machine-readable output.
 For the sample above, `count` returns `{"lines": 1, "words": 3, "chars": 16}`
 and `top 1` returns `[{"word": "pear", "count": 2}]`.
 
+### Reading time
+
+`time [FILE]` prints how many minutes the text takes to read, at 200 words a
+minute, rounded up to whole minutes. Empty text takes 0. With `--json` it
+prints `{"minutes": 1}`.
+
+```console
+$ printf 'pear apple pear\n' | python3 wordstat.py time
+1
+```
+
 ## Tasks
 
 Each task is small and separate. Claim one before you start.
