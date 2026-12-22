@@ -41,7 +41,7 @@ def top_words(text, n, ignore_case=False, stopwords=()):
 def read_file(path):
     if path == "-":
         return sys.stdin.read()
-    with open(path, encoding="utf-8") as handle:
+    with open(path, encoding="utf-8", newline="") as handle:
         return handle.read()
 
 
