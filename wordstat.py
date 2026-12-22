@@ -49,7 +49,11 @@ def top_words(text, n, ignore_case=False, stopwords=()):
 
 def read_file(path):
     if path == "-":
-        return sys.stdin.read()
+        # Decode the bytes here: sys.stdin's own encoding depends on the locale.
+        buffer = getattr(sys.stdin, "buffer", None)
+        if buffer is None:  # a text-only stand-in such as io.StringIO
+            return sys.stdin.read()
+        return buffer.read().decode("utf-8")
     with open(path, encoding="utf-8", newline="") as handle:
         return handle.read()
 
