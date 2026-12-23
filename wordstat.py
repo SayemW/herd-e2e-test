@@ -76,7 +76,15 @@ def read_stopwords(path):
     return set(read_file(path).split())
 
 
+def use_utf8_output():
+    """Write text as UTF-8 whatever the locale, like input is read."""
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:  # StringIO stand-ins in tests have none
+        reconfigure(encoding="utf-8")
+
+
 def main(argv=None):
+    use_utf8_output()
     parser = build_parser()
     args, extra = parser.parse_known_args(argv)
     if args.command == "top":
