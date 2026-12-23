@@ -64,6 +64,8 @@ def top_words(text, n, ignore_case=False, stopwords=()):
 def read_file(path):
     # utf-8-sig skips a leading byte order mark, which would stick to the first word.
     if path == "-":
+        if sys.stdin is None:  # started with it closed (`<&-`)
+            raise OSError("standard input is closed")
         # Decode the bytes here: sys.stdin's own encoding depends on the locale.
         buffer = getattr(sys.stdin, "buffer", None)
         if buffer is None:  # a text-only stand-in such as io.StringIO
@@ -155,6 +157,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if sys.stdout is None:  # started with it closed (`>&-`)
+        sys.exit("wordstat: standard output is closed")
     try:
         try:
             code = main()
