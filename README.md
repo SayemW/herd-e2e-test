@@ -58,9 +58,10 @@ and `top 1` returns `[{"word": "pear", "count": 2}]`.
 
 ### Filtering words with `top`
 
-Use `--stopwords PATH` to exclude words listed in a UTF-8 file, one per
-line. Add `--ignore-case` to fold case in both the input and the stopword
-list. The output uses the folded spelling.
+Use `--stopwords PATH` to exclude words listed in a UTF-8 file. Put one
+word per line, or separate words with whitespace. Add `--ignore-case` to
+fold case in both the input and the stopword list. The output uses the
+folded spelling.
 
 With `the` on its own line in `stopwords.txt`, this command skips both
 `The` and `the` and counts `Pear` and `pear` together.
@@ -68,6 +69,17 @@ With `the` on its own line in `stopwords.txt`, this command skips both
 ```console
 $ printf 'The Pear the pear apple\n' | python3 wordstat.py top 2 --ignore-case --stopwords stopwords.txt --json
 [{"word": "pear", "count": 2}, {"word": "apple", "count": 1}]
+```
+
+To read stopwords from standard input, use `--stopwords -` and provide
+an explicit input file. The text and stopwords cannot both be read from
+standard input in the same invocation (exit status 2).
+
+```console
+$ printf 'The Pear the pear apple\n' > sample.txt
+$ printf 'the\n' | python3 wordstat.py top 2 sample.txt --ignore-case --stopwords -
+pear 2
+apple 1
 ```
 
 ### Reading time
