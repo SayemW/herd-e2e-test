@@ -22,7 +22,8 @@ python3 wordstat.py shortest [FILE]
 
 All commands accept a
 UTF-8 file path. Omit the path or use `-` to read standard input, which is
-also read as UTF-8. Command output is written as UTF-8, whatever the locale.
+also read as UTF-8. A byte order mark at the start is skipped and not counted.
+Command output is written as UTF-8, whatever the locale.
 
 ```console
 $ printf 'pear apple pear\n' | python3 wordstat.py count

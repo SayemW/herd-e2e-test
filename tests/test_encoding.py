@@ -28,6 +28,27 @@ class EncodingTests(unittest.TestCase):
                     self.assertIn("wordstat:", stderr.getvalue())
                     self.assertIn("utf-8", stderr.getvalue())
 
+    def test_leading_byte_order_mark_is_skipped(self):
+        bom = b"\xef\xbb\xbf"
+        data = bom + b"pear apple pear\n"
+        with tempfile.TemporaryDirectory() as directory:
+            words = Path(directory) / "words.txt"
+            words.write_bytes(data)
+            stopwords = Path(directory) / "stopwords.txt"
+            stopwords.write_bytes(bom + b"pear\n")
+            cases = (
+                (["top", "2", str(words)], b"", [b"pear", b"2", b"apple", b"1"]),
+                (["top", "2"], data, [b"pear", b"2", b"apple", b"1"]),
+                (["top", "2", str(words), "--stopwords", str(stopwords)], b"", [b"apple", b"1"]),
+                (["count", str(words)], b"", [b"1", b"3", b"16"]),
+            )
+            for args, stdin, expected in cases:
+                with self.subTest(args=args):
+                    result = subprocess.run([sys.executable, wordstat.__file__, *args],
+                                            input=stdin, capture_output=True)
+                    self.assertEqual((result.returncode, result.stdout.split(), result.stderr),
+                                     (0, expected, b""))
+
     def test_stdin_is_utf8_whatever_its_encoding(self):
         script = Path(wordstat.__file__)
         env = dict(os.environ, PYTHONIOENCODING="latin-1")
