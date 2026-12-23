@@ -30,3 +30,15 @@ class TopTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as error:
                     wordstat.main(["top", value, "unused"])
                 self.assertEqual(error.exception.code, 2)
+
+    def test_help_shows_one_n_and_one_optional_file(self):
+        output = io.StringIO()
+        with redirect_stdout(output), self.assertRaises(SystemExit) as error:
+            wordstat.main(["top", "--help"])
+        self.assertEqual(error.exception.code, 0)
+        usage = " ".join(output.getvalue().split("\n\n")[0].split())
+        self.assertTrue(usage.startswith("usage: wordstat top "), usage)
+        self.assertTrue(usage.endswith(" N [FILE]"), usage)
+        self.assertEqual(usage.count("[FILE]"), 1)
+        for option in ("--ignore-case", "--stopwords PATH", "--json"):
+            self.assertIn(f"[{option}]", usage)
