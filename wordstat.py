@@ -67,7 +67,7 @@ def read_file(path):
         # Decode the bytes here: sys.stdin's own encoding depends on the locale.
         buffer = getattr(sys.stdin, "buffer", None)
         if buffer is None:  # a text-only stand-in such as io.StringIO
-            return sys.stdin.read()
+            return sys.stdin.read().removeprefix("\ufeff")
         return buffer.read().decode("utf-8-sig")
     with open(path, encoding="utf-8-sig", newline="") as handle:
         return handle.read()
