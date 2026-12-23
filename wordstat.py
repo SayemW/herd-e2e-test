@@ -112,9 +112,13 @@ def main(argv=None):
     try:
         if args.command == "top" and args.file == "-" and args.stopwords == "-":
             parser.error("FILE and --stopwords cannot both read from stdin")
-        text = read_file(args.file)
         stopwords = set()
-        if args.command == "top" and args.stopwords is not None:
+        has_stopwords = args.command == "top" and args.stopwords is not None
+        # Read stdin last, so a bad path is reported without waiting for input.
+        if has_stopwords and args.stopwords != "-":
+            stopwords = read_stopwords(args.stopwords)
+        text = read_file(args.file)
+        if has_stopwords and args.stopwords == "-":
             stopwords = read_stopwords(args.stopwords)
     except (OSError, UnicodeDecodeError) as err:
         print(f"wordstat: {err}", file=sys.stderr)
