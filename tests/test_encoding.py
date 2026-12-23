@@ -15,19 +15,20 @@ class EncodingTests(unittest.TestCase):
     def test_invalid_utf8(self):
         with tempfile.TemporaryDirectory() as directory:
             bad = Path(directory) / "invalid.txt"
-            bad.write_bytes(b"\xff")
             good = Path(directory) / "words.txt"
             good.write_text("hello", encoding="utf-8")
-            for args in (["count", str(bad)],
-                         ["top", "1", str(good), "--stopwords", str(bad)]):
-                with self.subTest(args=args):
-                    stdout, stderr = io.StringIO(), io.StringIO()
-                    with redirect_stdout(stdout), redirect_stderr(stderr):
-                        status = wordstat.main(args)
-                    self.assertEqual(status, 1)
-                    self.assertEqual(stdout.getvalue(), "")
-                    self.assertIn("wordstat:", stderr.getvalue())
-                    self.assertIn("utf-8", stderr.getvalue())
+            for data in (b"\xff", b"\xef", b"\xef\xbb"):
+                bad.write_bytes(data)
+                for args in (["count", str(bad)],
+                             ["top", "1", str(good), "--stopwords", str(bad)]):
+                    with self.subTest(args=args, data=data):
+                        stdout, stderr = io.StringIO(), io.StringIO()
+                        with redirect_stdout(stdout), redirect_stderr(stderr):
+                            status = wordstat.main(args)
+                        self.assertEqual(status, 1)
+                        self.assertEqual(stdout.getvalue(), "")
+                        self.assertIn("wordstat:", stderr.getvalue())
+                        self.assertIn("utf-8", stderr.getvalue())
 
     def test_leading_byte_order_mark_is_skipped(self):
         bom = b"\xef\xbb\xbf"

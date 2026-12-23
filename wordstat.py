@@ -68,9 +68,12 @@ def read_file(path):
         buffer = getattr(sys.stdin, "buffer", None)
         if buffer is None:  # a text-only stand-in such as io.StringIO
             return sys.stdin.read().removeprefix("\ufeff")
-        return buffer.read().decode("utf-8-sig")
-    with open(path, encoding="utf-8-sig", newline="") as handle:
-        return handle.read()
+        data = buffer.read()
+    else:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    # The incremental utf-8-sig decoder can silently drop a partial BOM at EOF.
+    return data.decode("utf-8-sig")
 
 
 def read_stopwords(path):
