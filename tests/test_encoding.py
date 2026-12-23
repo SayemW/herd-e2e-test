@@ -41,3 +41,23 @@ class EncodingTests(unittest.TestCase):
         bad = count(b"\xff")
         self.assertEqual((bad.returncode, bad.stdout), (1, b""))
         self.assertIn(b"wordstat:", bad.stderr)
+
+    def test_text_output_is_utf8_whatever_its_encoding(self):
+        script = Path(wordstat.__file__)
+        env = dict(os.environ, PYTHONIOENCODING="ascii")
+
+        def run(args, data):
+            return subprocess.run([sys.executable, str(script), *args],
+                                  input=data, env=env, capture_output=True)
+
+        e = "\u00e9".encode("utf-8")
+        cases = (
+            (["longest"], "a \u00e9\u00e9\n".encode("utf-8"), e * 2 + b"\n"),
+            (["shortest"], "\u00e9 \u00e9\u00e9\n".encode("utf-8"), e + b"\n"),
+            (["top", "2"], "\u00e9 a a\n".encode("utf-8"), b"a 2\n" + e + b" 1\n"),
+        )
+        for args, data, expected in cases:
+            with self.subTest(args=args):
+                result = run(args, data)
+                self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                 (0, expected, b""))
