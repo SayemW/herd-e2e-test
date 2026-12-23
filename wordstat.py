@@ -20,10 +20,13 @@ def build_parser():
     longest.add_argument("file", metavar="FILE", nargs="?", default="-")
     shortest = sub.add_parser("shortest", help="print the shortest word")
     shortest.add_argument("file", metavar="FILE", nargs="?", default="-")
-    top = sub.add_parser("top", help="print the N most common words and their counts")
+    # argparse would show the operands below as "N [FILE] [N [FILE] ...]".
+    top = sub.add_parser("top", help="print the N most common words and their counts",
+                         usage="%(prog)s [-h] [--ignore-case] [--stopwords PATH] [--json] N [FILE]")
     # One list, split in main(): argparse would otherwise match an empty FILE
     # right after N and leave a FILE that follows an option unparsed.
-    top.add_argument("operands", metavar="N [FILE]", nargs="+")
+    top.add_argument("operands", metavar="N [FILE]", nargs="+",
+                     help="how many words to print, and the file to read (default: standard input)")
     top.add_argument("--ignore-case", action="store_true", help="fold case before counting")
     top.add_argument("--stopwords", metavar="PATH", help="skip the words listed in PATH, one per line")
     for command in (parser, count, time, longest, shortest, top):
