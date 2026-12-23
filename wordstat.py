@@ -89,7 +89,9 @@ def use_utf8_output():
     """Write text as UTF-8 whatever the locale, like input is read."""
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if reconfigure is not None:  # StringIO stand-ins in tests have none
-        reconfigure(encoding="utf-8")
+        # Under PYTHONUNBUFFERED, --help would write at once, and argparse ignores
+        # a failed write. Held back, it fails at the final flush instead.
+        reconfigure(encoding="utf-8", write_through=False)
 
 
 def main(argv=None):
