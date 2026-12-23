@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import wordstat
 
@@ -48,6 +49,25 @@ class EncodingTests(unittest.TestCase):
                                             input=stdin, capture_output=True)
                     self.assertEqual((result.returncode, result.stdout.split(), result.stderr),
                                      (0, expected, b""))
+
+    def test_leading_byte_order_mark_is_skipped_for_text_stdin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            words = Path(directory) / "words.txt"
+            words.write_text("pear apple pear\n", encoding="utf-8")
+            cases = (
+                (["top", "2"], "\ufeffpear apple pear\n", "pear 2\napple 1\n"),
+                (["count"], "\ufeffpear apple pear\n", "1 3 16\n"),
+                (["top", "2", str(words), "--stopwords", "-"], "\ufeffpear\n", "apple 1\n"),
+                (["count"], "\ufeff\ufeffpear\n", "1 1 6\n"),
+                (["top", "1"], "\ufeff\ufeffpear\n", "\ufeffpear 1\n"),
+            )
+            for args, text, expected in cases:
+                with self.subTest(args=args, text=text):
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with patch("sys.stdin", io.StringIO(text)), redirect_stdout(stdout), redirect_stderr(stderr):
+                        status = wordstat.main(args)
+                    self.assertEqual((status, stdout.getvalue(), stderr.getvalue()),
+                                     (0, expected, ""))
 
     def test_stdin_is_utf8_whatever_its_encoding(self):
         script = Path(wordstat.__file__)
