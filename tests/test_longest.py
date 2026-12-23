@@ -36,6 +36,12 @@ class LongestTests(unittest.TestCase):
             self.assertEqual(wordstat.main(["longest"]), 0)
         self.assertEqual(output.getvalue(), "")
 
+    def test_empty_input_json_emits_null(self):
+        output = io.StringIO()
+        with redirect_stdout(output), patch("sys.stdin", io.StringIO("")):
+            self.assertEqual(wordstat.main(["longest", "--json"]), 0)
+        self.assertEqual(output.getvalue(), '{"word": null}\n')
+
 
 if __name__ == "__main__":
     unittest.main()
