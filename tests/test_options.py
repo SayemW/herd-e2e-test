@@ -42,6 +42,17 @@ class OptionsTests(unittest.TestCase):
         with patch("sys.stdin", io.StringIO("a")):
             self.assertEqual(wordstat.main(["top", "1", "-", "--stopwords", "/nonexistent"]), 1)
 
+    def test_missing_file_is_reported_before_reading_stdin(self):
+        for argv in (["top", "1", "--stopwords", "/nonexistent"],
+                     ["top", "1", "/nonexistent", "--stopwords", "-"]):
+            with self.subTest(argv=argv):
+                source = io.StringIO("a")
+                err = io.StringIO()
+                with patch("sys.stdin", source), redirect_stderr(err):
+                    self.assertEqual(wordstat.main(argv), 1)
+                self.assertIn("/nonexistent", err.getvalue())
+                self.assertEqual(source.tell(), 0)
+
     def test_empty_stopwords_path(self):
         with patch("sys.stdin", io.StringIO("a")), patch("sys.stderr", io.StringIO()) as err:
             with redirect_stdout(io.StringIO()) as out:
